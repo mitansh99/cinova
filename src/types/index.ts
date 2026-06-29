@@ -3,6 +3,7 @@ export interface Goal {
   text: string;
   completed: boolean;
   description?: string;
+  reward?: string;
 }
 
 export interface PomodoroSettings {
@@ -33,6 +34,7 @@ export interface WeekRecord {
 }
 
 export interface GoalStore {
+  today: Goal[];
   weekly: Goal[];
   monthly: Goal[];
   yearly: Goal[];

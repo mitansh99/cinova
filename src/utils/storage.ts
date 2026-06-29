@@ -1,6 +1,7 @@
 import { GoalStore, PomodoroState } from '../types';
 
 export const DEFAULT_STORE: GoalStore = {
+  today: [],
   weekly: [],
   monthly: [],
   yearly: [],

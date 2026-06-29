@@ -1,7 +1,5 @@
 <div align="center">
 
-<img src="public/CinovaLogo.png" alt="Cinova" width="72" />
-
 # Cinova
 
 **Weekly, monthly, and yearly goals — confronting you every new tab.**
@@ -177,8 +175,7 @@ src/
 ├── utils/       # chrome.storage helpers, week key util
 └── types/       # Shared TypeScript interfaces
 public/
-├── manifest.json
-└── CinovaLogo.png
+└── manifest.json
 ```
 
 ---

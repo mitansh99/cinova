@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { GoalStore } from '../types';
 import { getStore, setStore, getISOWeekKey } from '../utils/storage';
-import logoMark from '/CinovaLogo.png';
 
 const FONT_SANS = "'Space Grotesk', sans-serif";
 const BG_URLS = [
@@ -229,7 +228,6 @@ export default function Settings() {
 
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
-          <img src={logoMark} alt="Cinova" style={{ height: '24px', display: 'block', opacity: 0.9 }} />
           <button
             onClick={() => { if (isDirty) { setShowLeaveModal(true); } else { navigateBack(); } }}
             style={{ background: 'none', border: `1px solid ${T.border2}`, padding: '8px 16px', fontSize: '11px', color: T.muted, letterSpacing: '0.06em', borderRadius: '4px', fontWeight: 500, cursor: 'pointer', fontFamily: FONT_SANS, transition: 'border-color 150ms' }}

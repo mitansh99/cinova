@@ -87,7 +87,6 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
         : 'Long break — well earned!';
     chrome.notifications.create('cinova-pomodoro', {
       type: 'basic',
-      iconUrl: 'CinovaLogo.png',
       title: 'Cinova',
       message: label,
     });
@@ -120,7 +119,9 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
 
   const todayStr = today.toISOString().split('T')[0];
   if (store.lastAcknowledgedDate !== todayStr) {
+    store.today = (store.today ?? []).map(g => ({ ...g, completed: false }));
     store.acknowledgedToday = false;
+    store.lastAcknowledgedDate = todayStr;
     await chrome.storage.sync.set({ cinova: store });
   }
 });

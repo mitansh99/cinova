@@ -27,15 +27,7 @@
   ],
   "action": {
     "default_title": "Cinova Goals",
-    "default_icon": {
-      "16": "CinovaLogo.png",
-      "48": "CinovaLogo.png",
-      "128": "CinovaLogo.png"
-    }
+    "default_icon": {}
   },
-  "icons": {
-    "16": "CinovaLogo.png",
-    "48": "CinovaLogo.png",
-    "128": "CinovaLogo.png"
-  }
+  "icons": {}
 }

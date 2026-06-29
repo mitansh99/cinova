@@ -42,8 +42,6 @@ export default function BlockPage() {
       padding: '40px 24px',
     }}>
       <div style={{ maxWidth: '480px', width: '100%', textAlign: 'center' }}>
-        <img src="/CinovaLogo.png" alt="Cinova" width={48} style={{ marginBottom: '28px', opacity: 0.9 }} />
-
         <div style={{
           fontSize: '11px',
           textTransform: 'uppercase',

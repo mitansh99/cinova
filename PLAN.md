@@ -31,7 +31,7 @@
 - [ ] For timed blocks: shows countdown timer to auto-unblock
 - [ ] For lifetime blocks: shows confirmation phrase input (e.g. type "I give up") to unblock
 - [ ] On confirmed phrase: removes site from storage + removes declarativeNetRequest rule
-- [ ] Styling: same dark theme, shows Cinova logo, goal sidebar
+- [ ] Styling: same dark theme, shows goal sidebar
 
 ### Background service worker (`src/background.ts`)
 - [ ] On install / startup: re-register all active `declarativeNetRequest` rules from storage (rules don't persist across service worker restarts)

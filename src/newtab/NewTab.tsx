@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Goal, GoalStore, PomodoroState, PomodoroSettings, Reward } from '../types';
+import { Goal, GoalStore, PomodoroState, PomodoroSettings } from '../types';
 import { getStore, setStore, getPomodoroState, setPomodoroState } from '../utils/storage';
-import logoFull from '/CinovaWithTextLogo.png';
 
 interface Draft { id: string; text: string; description: string; }
 function emptyDraft(): Draft { return { id: crypto.randomUUID(), text: '', description: '' }; }
@@ -106,7 +105,7 @@ function WeekTracker({ center = false }: { center?: boolean }) {
 function Checkbox({ checked }: { checked: boolean }) {
   return (
     <div style={{
-      width: '16px', height: '16px', minWidth: '16px', marginTop: '1px',
+      width: '16px', height: '16px', minWidth: '16px',
       borderRadius: '50%',
       border: `1.5px solid ${checked ? 'transparent' : T.border2}`,
       background: checked ? T.text : 'transparent',
@@ -243,7 +242,6 @@ function Onboarding({ onComplete }: { onComplete: (patch: Partial<GoalStore>) =>
       <div style={{ position: 'relative', zIndex: 1, maxWidth: '600px', margin: '0 auto', padding: '52px 40px 80px' }}>
 
         <div style={{ marginBottom: '52px' }}>
-          <img src={logoFull} alt="Cinova" style={{ height: '24px', display: 'block', marginBottom: '14px', opacity: 0.9 }} />
           <h1 style={{ margin: '0 0 10px', fontSize: '26px', fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1 }}>Your goals</h1>
           <p style={{ margin: 0, fontSize: '13px', color: T.muted, lineHeight: 1.5 }}>Set your goals once. Face them every day.</p>
         </div>
@@ -442,10 +440,14 @@ function urlLabel(url: string): string {
 
 function SidebarSection({ label, goals, onToggle }: { label: string; goals: Goal[]; onToggle: (id: string) => void }) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [rewardBurst, setRewardBurst] = useState<string | null>(null);
+  const [burstGoalId, setBurstGoalId] = useState<string | null>(null);
+  const [revealedIds, setRevealedIds] = useState<Set<string>>(new Set(goals.filter(g => g.completed && g.reward).map(g => g.id)));
   const visible = goals.filter(g => g.text.trim());
   if (visible.length === 0) return null;
   return (
-    <div style={{ marginBottom: '26px' }}>
+    <div style={{ marginBottom: '26px', position: 'relative' }}>
+      {rewardBurst && <ConfettiBurst reward={rewardBurst} onDone={() => { setRevealedIds(prev => { const next = new Set(prev); if (burstGoalId) next.add(burstGoalId); return next; }); setBurstGoalId(null); setRewardBurst(null); }} />}
       <div style={{ fontSize: '9px', textTransform: 'uppercase', letterSpacing: '0.22em', fontWeight: 700, color: T.muted, marginBottom: '12px' }}>{label}</div>
       {visible.map(g => {
         const urls = g.description ? extractUrls(g.description) : [];
@@ -453,9 +455,10 @@ function SidebarSection({ label, goals, onToggle }: { label: string; goals: Goal
         const hasDescText = descText.length > 0 && !g.completed;
         const hasLinks = urls.length > 0 && !g.completed;
         const isExpanded = expandedId === g.id;
+        const showReward = g.completed && g.reward && revealedIds.has(g.id);
         return (
-          <div key={g.id} onClick={() => onToggle(g.id)}
-            style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', padding: '5px 8px', margin: '0 -8px', cursor: 'pointer', borderRadius: '4px', transition: 'background 150ms' }}
+          <div key={g.id} onClick={() => { if (!g.completed && g.reward) { setBurstGoalId(g.id); setRewardBurst(g.reward); } onToggle(g.id); }}
+            style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '5px 8px', margin: '0 -8px', cursor: 'pointer', borderRadius: '4px', transition: 'background 150ms' }}
             onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.05)')}
             onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>
             <Checkbox checked={g.completed} />
@@ -479,6 +482,11 @@ function SidebarSection({ label, goals, onToggle }: { label: string; goals: Goal
                   {descText}
                 </div>
               )}
+              {showReward && (
+                <div style={{ fontSize: '10px', color: 'rgba(232,184,56,0.6)', marginTop: '4px', letterSpacing: '0.04em' }}>
+                  🎁 {g.reward}
+                </div>
+              )}
               {hasLinks && (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 8px', marginTop: '3px' }}>
                   {urls.map(url => (
@@ -500,9 +508,50 @@ function SidebarSection({ label, goals, onToggle }: { label: string; goals: Goal
   );
 }
 
+// ─── Reward Toast ────────────────────────────────────────────────────────────────
+function ConfettiBurst({ reward, onDone }: { reward: string; onDone: () => void }) {
+  const [exiting, setExiting] = useState(false);
+  const doneRef = useRef(onDone);
+  doneRef.current = onDone;
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setExiting(true);
+      setTimeout(() => doneRef.current(), 350);
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, []);
+
+  return (
+    <div style={{
+      position: 'fixed', top: '24px', left: '50%', zIndex: 9999,
+      transform: 'translateX(-50%)',
+      pointerEvents: 'none',
+      animation: exiting ? 'toastOut 0.35s ease-in forwards' : 'toastIn 0.4s ease-out forwards',
+      background: 'rgba(18,16,14,0.85)',
+      backdropFilter: 'blur(20px) saturate(1.4)',
+      WebkitBackdropFilter: 'blur(20px) saturate(1.4)',
+      border: '1px solid rgba(232,168,56,0.2)',
+      borderRadius: '10px',
+      padding: '14px 28px 18px',
+      boxShadow: '0 8px 32px rgba(0,0,0,0.5), 0 0 60px rgba(232,168,56,0.08)',
+      overflow: 'hidden',
+    }}>
+      <span style={{ fontSize: '15px', fontWeight: 600, color: '#E8A838', fontFamily: FONT_SANS, letterSpacing: '0.02em', whiteSpace: 'nowrap' }}>
+        🎉 {reward}
+      </span>
+      <div style={{
+        position: 'absolute', bottom: 0, left: 0, height: '2px',
+        background: 'rgba(232,168,56,0.5)',
+        animation: 'toastTimer 5s linear forwards',
+      }} />
+    </div>
+  );
+}
+
 function Dashboard({ store, onToggleGoal, onToggleFocusMode }: {
   store: GoalStore;
-  onToggleGoal: (cat: 'weekly' | 'monthly' | 'yearly', id: string) => void;
+  onToggleGoal: (cat: 'today' | 'weekly' | 'monthly' | 'yearly', id: string) => void;
   onToggleFocusMode: () => void;
 }) {
   const now = useTime();
@@ -540,32 +589,27 @@ function Dashboard({ store, onToggleGoal, onToggleFocusMode }: {
     <div style={{ position: 'fixed', inset: 0, zIndex: 1, display: 'flex', flexDirection: 'column', color: T.text, fontFamily: FONT_SANS, animation: 'fadeIn 0.35s cubic-bezier(0.16,1,0.3,1)' }}>
       <Background url={store.backgroundImage} />
 
-      {/* Header strip */}
-      <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', gap: '12px', padding: '14px 28px', borderBottom: `1px solid ${T.border}`, flexShrink: 0 }}>
-        <img src={logoFull} alt="Cinova" style={{ height: '24px', display: 'block', opacity: 0.92 }} />
-        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '10px' }}>
-          {/* Focus mode toggle */}
-          <button onClick={onToggleFocusMode}
-            style={{
-              display: 'flex', alignItems: 'center', gap: '6px',
-              background: store.focusMode ? 'rgba(232,184,56,0.1)' : 'rgba(232,232,232,0.04)',
-              border: `1px solid ${store.focusMode ? 'rgba(232,184,56,0.35)' : T.border}`,
-              borderRadius: '6px', padding: '5px 12px',
-              fontSize: '11px', fontWeight: 600, letterSpacing: '0.06em',
-              color: store.focusMode ? '#E8A838' : T.muted,
-              cursor: 'pointer', fontFamily: FONT_SANS, transition: 'all 200ms',
-            }}
-            onMouseEnter={e => { if (!store.focusMode) { e.currentTarget.style.borderColor = T.border2; e.currentTarget.style.color = T.text; } }}
-            onMouseLeave={e => { if (!store.focusMode) { e.currentTarget.style.borderColor = T.border; e.currentTarget.style.color = T.muted; } }}>
-            <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
-              <circle cx="5.5" cy="5.5" r="4.5" stroke="currentColor" strokeWidth="1.2" />
-              <circle cx="5.5" cy="5.5" r="2" fill="currentColor" />
-            </svg>
-            Focus {store.focusMode ? 'on' : 'off'}
-          </button>
-          {/* Compact Pomodoro */}
-          <PomodoroTimer settings={store.pomodoroSettings} compact />
-        </div>
+      {/* Top-right controls (absolute) */}
+      <div style={{ position: 'absolute', top: '14px', right: '28px', zIndex: 10, display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <button onClick={onToggleFocusMode}
+          style={{
+            display: 'flex', alignItems: 'center', gap: '6px',
+            background: store.focusMode ? 'rgba(232,184,56,0.1)' : 'rgba(232,232,232,0.04)',
+            border: `1px solid ${store.focusMode ? 'rgba(232,184,56,0.35)' : T.border}`,
+            borderRadius: '6px', padding: '5px 12px',
+            fontSize: '11px', fontWeight: 600, letterSpacing: '0.06em',
+            color: store.focusMode ? '#E8A838' : T.muted,
+            cursor: 'pointer', fontFamily: FONT_SANS, transition: 'all 200ms',
+          }}
+          onMouseEnter={e => { if (!store.focusMode) { e.currentTarget.style.borderColor = T.border2; e.currentTarget.style.color = T.text; } }}
+          onMouseLeave={e => { if (!store.focusMode) { e.currentTarget.style.borderColor = T.border; e.currentTarget.style.color = T.muted; } }}>
+          <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+            <circle cx="5.5" cy="5.5" r="4.5" stroke="currentColor" strokeWidth="1.2" />
+            <circle cx="5.5" cy="5.5" r="2" fill="currentColor" />
+          </svg>
+          Focus {store.focusMode ? 'on' : 'off'}
+        </button>
+        <PomodoroTimer settings={store.pomodoroSettings} compact />
       </div>
 
       {/* Content row */}
@@ -590,27 +634,11 @@ function Dashboard({ store, onToggleGoal, onToggleFocusMode }: {
             onMouseEnter={e => (e.currentTarget.style.background = 'rgba(232,232,232,0.12)')}
             onMouseLeave={e => (e.currentTarget.style.background = 'transparent')} />
           <div style={{ flex: 1, padding: '20px 20px', overflowY: 'auto', minHeight: 0 }}>
+            <SidebarSection label="Today" goals={store.today ?? []} onToggle={id => onToggleGoal('today', id)} />
             <SidebarSection label="This Week" goals={store.weekly} onToggle={id => onToggleGoal('weekly', id)} />
             <SidebarSection label="This Month" goals={store.monthly} onToggle={id => onToggleGoal('monthly', id)} />
             <SidebarSection label="This Year" goals={store.yearly} onToggle={id => onToggleGoal('yearly', id)} />
           </div>
-          {/* Earned rewards */}
-          {(() => {
-            const weeklyGoals = store.weekly.filter(g => g.text.trim());
-            const total = weeklyGoals.length;
-            const pct = total > 0 ? (weeklyGoals.filter(g => g.completed).length / total) * 100 : 0;
-            const earned = (store.rewards ?? []).filter((r: Reward) => r.threshold <= pct);
-            if (earned.length === 0) return null;
-            return (
-              <div style={{ borderTop: `1px solid ${T.border}`, padding: '8px 16px' }}>
-                {earned.map((r: Reward) => (
-                  <div key={r.id} style={{ fontSize: '11px', color: '#E8A838', marginBottom: '3px', opacity: 0.9 }}>
-                    🎁 {r.text}
-                  </div>
-                ))}
-              </div>
-            );
-          })()}
           {/* Sidebar footer — settings */}
           <div style={{ borderTop: `1px solid ${T.border}`, padding: '10px 12px' }}>
             <button onClick={() => { window.location.href = chrome.runtime.getURL('src/settings/index.html'); }}
@@ -629,8 +657,8 @@ function Dashboard({ store, onToggleGoal, onToggleFocusMode }: {
 
         {/* Main */}
         <div style={{ flex: 1, position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '0', padding: '40px' }}>
-          {/* WeekTracker — top-right of main area, outside header */}
-          <div style={{ position: 'absolute', top: '24px', right: '40px' }}>
+          {/* WeekTracker — top-right of main area, below controls */}
+          <div style={{ position: 'absolute', top: '62px', right: '40px' }}>
             <WeekTracker />
           </div>
           <div style={{ marginTop: '-40px', width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '0' }}>
@@ -674,7 +702,7 @@ export default function NewTab() {
     const newStore: GoalStore = { ...store!, ...patch };
     await setStore(newStore); setLocalStore(newStore);
   }
-  async function handleToggleGoal(cat: 'weekly' | 'monthly' | 'yearly', id: string) {
+  async function handleToggleGoal(cat: 'today' | 'weekly' | 'monthly' | 'yearly', id: string) {
     const newStore: GoalStore = { ...store!, [cat]: store![cat].map(g => g.id === id ? { ...g, completed: !g.completed } : g) };
     await setStore(newStore); setLocalStore(newStore);
   }
